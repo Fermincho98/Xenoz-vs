@@ -1,0 +1,390 @@
+--[[
+    XENOZ.VS
+    Nueva UI + selector de fondos
+    Fondos: Rosa / Lluvia / Oscuridad
+
+    NOTA:
+    Los fondos usan ImageLabel. Sustituye los tres IDs de ejemplo
+    por los IDs de tus imágenes subidas a Roblox.
+]]
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local CoreGui = game:GetService("CoreGui")
+
+local player = Players.LocalPlayer
+
+-- =========================================================
+-- CONFIGURACIÓN
+-- =========================================================
+
+local BACKGROUNDS = {
+    {
+        name = "ROSA",
+        image = "rbxassetid://0000000000",
+        accent = Color3.fromRGB(255, 120, 190),
+    },
+    {
+        name = "LLUVIA",
+        image = "rbxassetid://0000000000",
+        accent = Color3.fromRGB(80, 160, 255),
+    },
+    {
+        name = "OSCURIDAD",
+        image = "rbxassetid://0000000000",
+        accent = Color3.fromRGB(180, 180, 180),
+    }
+}
+
+local currentBackground = 1
+local menuLocked = false
+local selectedKey = Enum.KeyCode.M
+local listening = false
+
+-- =========================================================
+-- LIMPIAR UI ANTERIOR
+-- =========================================================
+
+local old = CoreGui:FindFirstChild("XenozVs_UI")
+if old then
+    old:Destroy()
+end
+
+-- =========================================================
+-- SCREEN GUI
+-- =========================================================
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "XenozVs_UI"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Global
+gui.Parent = CoreGui
+
+-- =========================================================
+-- PANEL PRINCIPAL
+-- =========================================================
+
+local main = Instance.new("Frame")
+main.Name = "Main"
+main.Size = UDim2.new(0, 320, 0, 235)
+main.Position = UDim2.new(0.5, -160, 0.5, -117)
+main.BackgroundColor3 = Color3.fromRGB(10, 10, 14)
+main.BackgroundTransparency = 0.08
+main.BorderSizePixel = 0
+main.ClipsDescendants = true
+main.Parent = gui
+
+local mainCorner = Instance.new("UICorner")
+mainCorner.CornerRadius = UDim.new(0, 12)
+mainCorner.Parent = main
+
+local stroke = Instance.new("UIStroke")
+stroke.Thickness = 1.5
+stroke.Transparency = 0.15
+stroke.Parent = main
+
+-- =========================================================
+-- FONDO
+-- =========================================================
+
+local background = Instance.new("ImageLabel")
+background.Name = "Background"
+background.Size = UDim2.new(1, 0, 1, 0)
+background.Position = UDim2.new(0, 0, 0, 0)
+background.BackgroundTransparency = 1
+background.ImageTransparency = 0.28
+background.ScaleType = Enum.ScaleType.Crop
+background.ZIndex = 0
+background.Parent = main
+
+local bgOverlay = Instance.new("Frame")
+bgOverlay.Size = UDim2.new(1, 0, 1, 0)
+bgOverlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+bgOverlay.BackgroundTransparency = 0.48
+bgOverlay.BorderSizePixel = 0
+bgOverlay.ZIndex = 1
+bgOverlay.Parent = main
+
+-- =========================================================
+-- TÍTULO
+-- =========================================================
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -105, 0, 30)
+title.Position = UDim2.new(0, 14, 0, 9)
+title.BackgroundTransparency = 1
+title.Text = "XENOZ.VS"
+title.Font = Enum.Font.GothamBlack
+title.TextSize = 23
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.ZIndex = 2
+title.Parent = main
+
+local subtitle = Instance.new("TextLabel")
+subtitle.Size = UDim2.new(1, -110, 0, 16)
+subtitle.Position = UDim2.new(0, 15, 0, 35)
+subtitle.BackgroundTransparency = 1
+subtitle.Text = "L A G G E R  •  UI"
+subtitle.Font = Enum.Font.GothamBold
+subtitle.TextSize = 8
+subtitle.TextColor3 = Color3.fromRGB(210, 210, 210)
+subtitle.TextXAlignment = Enum.TextXAlignment.Left
+subtitle.ZIndex = 2
+subtitle.Parent = main
+
+-- =========================================================
+-- BOTÓN BG
+-- =========================================================
+
+local bgButton = Instance.new("TextButton")
+bgButton.Size = UDim2.new(0, 46, 0, 27)
+bgButton.Position = UDim2.new(1, -100, 0, 10)
+bgButton.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+bgButton.BackgroundTransparency = 0.12
+bgButton.Text = "BG"
+bgButton.Font = Enum.Font.GothamBold
+bgButton.TextSize = 11
+bgButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+bgButton.AutoButtonColor = false
+bgButton.ZIndex = 3
+bgButton.Parent = main
+
+Instance.new("UICorner", bgButton).CornerRadius = UDim.new(0, 7)
+
+-- =========================================================
+-- BOTÓN LOCK
+-- =========================================================
+
+local lockButton = Instance.new("TextButton")
+lockButton.Size = UDim2.new(0, 42, 0, 27)
+lockButton.Position = UDim2.new(1, -51, 0, 10)
+lockButton.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+lockButton.BackgroundTransparency = 0.12
+lockButton.Text = "OPEN"
+lockButton.Font = Enum.Font.GothamBold
+lockButton.TextSize = 8
+lockButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+lockButton.AutoButtonColor = false
+lockButton.ZIndex = 3
+lockButton.Parent = main
+
+Instance.new("UICorner", lockButton).CornerRadius = UDim.new(0, 7)
+
+-- =========================================================
+-- CONTENEDOR CENTRAL
+-- =========================================================
+
+local content = Instance.new("Frame")
+content.Size = UDim2.new(1, -28, 0, 145)
+content.Position = UDim2.new(0, 14, 0, 65)
+content.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+content.BackgroundTransparency = 0.38
+content.BorderSizePixel = 0
+content.ZIndex = 2
+content.Parent = main
+
+Instance.new("UICorner", content).CornerRadius = UDim.new(0, 9)
+
+-- =========================================================
+-- ESTADO
+-- =========================================================
+
+local status = Instance.new("TextLabel")
+status.Size = UDim2.new(1, -20, 0, 22)
+status.Position = UDim2.new(0, 10, 0, 8)
+status.BackgroundTransparency = 1
+status.Text = "STATUS: READY"
+status.Font = Enum.Font.GothamBold
+status.TextSize = 10
+status.TextColor3 = BACKGROUNDS[currentBackground].accent
+status.TextXAlignment = Enum.TextXAlignment.Left
+status.ZIndex = 3
+status.Parent = content
+
+-- =========================================================
+-- SELECTOR DE FONDO
+-- =========================================================
+
+local bgName = Instance.new("TextLabel")
+bgName.Size = UDim2.new(0, 150, 0, 20)
+bgName.Position = UDim2.new(0, 10, 0, 38)
+bgName.BackgroundTransparency = 1
+bgName.Text = "FONDO: ROSA"
+bgName.Font = Enum.Font.GothamBold
+bgName.TextSize = 10
+bgName.TextColor3 = Color3.fromRGB(255, 255, 255)
+bgName.TextXAlignment = Enum.TextXAlignment.Left
+bgName.ZIndex = 3
+bgName.Parent = content
+
+-- =========================================================
+-- KEYBIND
+-- =========================================================
+
+local keyText = Instance.new("TextLabel")
+keyText.Size = UDim2.new(0, 100, 0, 20)
+keyText.Position = UDim2.new(0, 10, 0, 70)
+keyText.BackgroundTransparency = 1
+keyText.Text = "KEYBIND"
+keyText.Font = Enum.Font.GothamBold
+keyText.TextSize = 9
+keyText.TextColor3 = Color3.fromRGB(220, 220, 220)
+keyText.TextXAlignment = Enum.TextXAlignment.Left
+keyText.ZIndex = 3
+keyText.Parent = content
+
+local keyButton = Instance.new("TextButton")
+keyButton.Size = UDim2.new(0, 55, 0, 24)
+keyButton.Position = UDim2.new(1, -65, 0, 67)
+keyButton.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+keyButton.Text = selectedKey.Name
+keyButton.Font = Enum.Font.GothamBold
+keyButton.TextSize = 10
+keyButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+keyButton.AutoButtonColor = false
+keyButton.ZIndex = 3
+keyButton.Parent = content
+
+Instance.new("UICorner", keyButton).CornerRadius = UDim.new(0, 6)
+
+-- =========================================================
+-- BOTÓN PRINCIPAL
+-- =========================================================
+
+local actionButton = Instance.new("TextButton")
+actionButton.Size = UDim2.new(1, -20, 0, 30)
+actionButton.Position = UDim2.new(0, 10, 0, 104)
+actionButton.BackgroundColor3 = BACKGROUNDS[currentBackground].accent
+actionButton.Text = "XENOZ.VS"
+actionButton.Font = Enum.Font.GothamBlack
+actionButton.TextSize = 11
+actionButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+actionButton.AutoButtonColor = false
+actionButton.ZIndex = 3
+actionButton.Parent = content
+
+Instance.new("UICorner", actionButton).CornerRadius = UDim.new(0, 7)
+
+-- =========================================================
+-- CAMBIAR FONDO
+-- =========================================================
+
+local function applyBackground()
+    local data = BACKGROUNDS[currentBackground]
+
+    bgName.Text = "FONDO: " .. data.name
+    status.TextColor3 = data.accent
+    actionButton.BackgroundColor3 = data.accent
+    stroke.Color = data.accent
+
+    background.Image = data.image
+
+    TweenService:Create(background, TweenInfo.new(0.25), {
+        ImageTransparency = 0.28
+    }):Play()
+end
+
+bgButton.MouseButton1Click:Connect(function()
+    currentBackground += 1
+
+    if currentBackground > #BACKGROUNDS then
+        currentBackground = 1
+    end
+
+    applyBackground()
+end)
+
+-- =========================================================
+-- LOCK / UNLOCK
+-- =========================================================
+
+lockButton.MouseButton1Click:Connect(function()
+    menuLocked = not menuLocked
+    lockButton.Text = menuLocked and "LOCK" or "OPEN"
+end)
+
+-- =========================================================
+-- CAMBIO DE KEYBIND
+-- =========================================================
+
+keyButton.MouseButton1Click:Connect(function()
+    if listening then return end
+
+    listening = true
+    keyButton.Text = "..."
+
+    task.spawn(function()
+        local connection
+        connection = UserInputService.InputBegan:Connect(function(input, processed)
+            if processed then return end
+            if input.KeyCode == Enum.KeyCode.Unknown then return end
+
+            selectedKey = input.KeyCode
+            keyButton.Text = selectedKey.Name
+            listening = false
+
+            connection:Disconnect()
+        end)
+    end)
+end)
+
+-- =========================================================
+-- ARRASTRAR PANEL
+-- =========================================================
+
+local dragging = false
+local dragStart
+local startPosition
+
+main.InputBegan:Connect(function(input)
+    if menuLocked then return end
+
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+
+        dragging = true
+        dragStart = input.Position
+        startPosition = main.Position
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if not dragging or menuLocked then return end
+
+    if input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch then
+
+        local delta = input.Position - dragStart
+
+        main.Position = UDim2.new(
+            startPosition.X.Scale,
+            startPosition.X.Offset + delta.X,
+            startPosition.Y.Scale,
+            startPosition.Y.Offset + delta.Y
+        )
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end)
+
+-- =========================================================
+-- TECLA PARA MOSTRAR/OCULTAR LA UI
+-- =========================================================
+
+UserInputService.InputBegan:Connect(function(input, processed)
+    if processed or listening then return end
+
+    if input.KeyCode == selectedKey then
+        main.Visible = not main.Visible
+    end
+end)
+
+applyBackground()
